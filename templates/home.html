@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+<style>
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        margin: 0;
+        padding: 0;
+    }
+
+    #navbar {
+    list-style-type: none;
+    margin: 0;
+    padding: 0;
+    background-color: rgb(255, 255, 255);
+    display: flex;
+    }
+
+    #navbar li a {
+    display: block;
+    color: black;
+    font-size: 2.2vw;
+    padding: 1.9vw 1.6vw;
+    text-decoration: none;
+    }
+
+    #navbar li a:hover {
+    background-color: rgb(2, 41, 191);
+    color: rgb(255, 255, 255);
+    }
+
+    /* Modal (background) */
+    .modal {
+    display: none; /* Hidden by default */
+    position: fixed; /* Stay in place */
+    z-index: 1; /* Sit on top */
+    padding-top: 100px; /* Location of the box */
+    left: 0;
+    top: 0;
+    width: 100%; /* Full width */
+    height: 100%; /* Full height */
+    overflow: auto; /* Enable scroll if needed */
+    background-color: rgb(0,0,0); /* Fallback color */
+    background-color: rgba(0,0,0,0.4); /* Black w/ opacity */
+    }
+
+    /* Modal Content */
+    .modal-content {
+    position: relative;
+    background-color: #fefefe;
+    margin: auto;
+    padding: 0;
+    border: 1px solid #888;
+    width: 80%;
+    box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2),0 6px 20px 0 rgba(0,0,0,0.19);
+    -webkit-animation-name: animatetop;
+    -webkit-animation-duration: 0.4s;
+    animation-name: animatetop;
+    animation-duration: 0.4s
+    }
+
+    /* Adding Animation */
+    @-webkit-keyframes animatetop {
+    from {top:-300px; opacity:0} 
+    to {top:0; opacity:1}
+    }
+
+    @keyframes animatetop {
+    from {top:-300px; opacity:0}
+    to {top:0; opacity:1}
+    }
+
+    /* The Close Button */
+    .close {
+    color: white;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    }
+
+    .close:hover,
+    .close:focus {
+    color: #000;
+    text-decoration: none;
+    cursor: pointer;
+    }
+
+    .modal-header {
+    padding: 2px 16px;
+    background-color: rgb(255, 0, 0);
+    color: white;
+    }
+
+    .modal-body {padding: 2px 16px;}
+
+    .modal-footer {
+    padding: 2px 16px;
+    background-color: rgb(255, 0, 0);
+    color: white;
+    }
+</style>
+</head>
+<body style="background-image: url('/static/images/background.jpg'); background-repeat: no-repeat; background-size: cover; background-attachment: fixed;">
+    <ul id="navbar">
+        <img src="/static/images/merutechnosoft_logo.jpg" style="margin-left: 3%; width: 7%;"></img>
+        <li style="margin-left: 3%;"><a href="/">Home</a></li>
+        <li><a href="#news">News</a></li>
+        <li><a href="#contact">Contact</a></li>
+        <li><a href="#about">About</a></li>
+    </ul>
+    <div style="background-color: rgb(135, 206, 235); margin-left: 5%; margin-top: 5%; width: 40%; padding: 2%; border-radius: 1vw;">
+        <table style="border-collapse: separate; border-spacing: 0 1vw; width: 100%;">
+            <tr>
+                <td><label style="font-size: 1.5vw; font-weight: bold;">Enter a message</label></td>
+                <td><textarea id="call_text" style="font-size: 1.3vw; border-radius: 0.5vw;"></textarea></td>
+            </tr>
+            <tr>
+                <td><label style="font-size: 1.5vw; font-weight: bold;">Choose a voice</label></td>
+                <td>
+                    <select id="voice_id" style="font-size: 1.3vw; border-radius: 0.5vw;">
+                    <option value="">Select a voice</option>
+                    {% for (voice_id, name) in voice_id_name_dict.items() %}
+                        <option value="{{voice_id}}">{{name}}</option>
+                    {% endfor %}
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td><label style="font-size: 1.5vw; font-weight: bold;">Enter receiver's number</label></td>
+                <td><input type="number" id="to_number" style="font-size: 1.3vw; border-radius: 0.5vw;"></input></td>
+            </tr>
+        </table>
+        <br>
+        <button id="call_now_button" type="button" style="border-radius: 0.5vw; color: rgb(255, 255, 255); font-size: 1.5vw; font-weight: bold; background-color: rgb(2, 39, 27); width: 25%;" onclick="return generate_and_call();">Call Now</button>
+        <button type="button" style="float: right; border-radius: 0.5vw; color: black; font-size: 1.5vw; font-weight: bold; background-color: rgb(255, 255, 0); width: 25%;" onclick="window.location.href='/';">Reset</button>
+    </div>
+
+    <!-- The Modal -->
+    <div id="myModal" class="modal">
+    <!-- Modal content -->
+    <div class="modal-content">
+        <div class="modal-header">
+        <span class="close">&times;</span>
+        <h2>Error</h2>
+        </div>
+        <div class="modal-body">
+        <p id="error_message" style="font-weight: bold;">Some text...</p>
+        </div>
+        <div class="modal-footer">
+        </div>
+    </div>
+    </div>
+
+    <script>
+        // Getting the error modal
+        var error_modal = document.getElementById("myModal");
+        // Getting the <span> element that closes the modal
+        var span = document.getElementsByClassName("close")[0];        
+        // When the user clicks on <span> (x), closing the modal
+        span.onclick = function() {
+        error_modal.style.display = "none";
+        }
+        // When the user clicks anywhere outside of the modal, close the modal
+        window.onclick = function(event) {
+            if (event.target == error_modal) {
+                error_modal.style.display = "none";
+            }
+        }
+
+        async function generate_and_call() {
+            const url = "/make_call";
+            var call_text= document.getElementById("call_text").value;
+            var voice_id= document.getElementById("voice_id").value;
+            var to_number= document.getElementById("to_number").value;
+            if (call_text == ""){
+                error_modal.style.display = "block";
+                document.getElementById("error_message").textContent = "Please enter a message.";
+                return false;
+            }
+            else if (voice_id == ""){
+                error_modal.style.display = "block";
+                document.getElementById("error_message").textContent = "Please select a voice.";
+                return false;
+            }
+            else if (to_number == ""){
+                error_modal.style.display = "block";
+                document.getElementById("error_message").textContent = "Please enter a recipient's number.";
+                return false;
+            }
+            else if (to_number.length != 10){
+                error_modal.style.display = "block";
+                document.getElementById("error_message").textContent = "Please enter a 10 digit recipient's number.";
+                return false;
+            }
+            else{
+                document.getElementById("call_now_button").disabled = true;
+                document.getElementById("call_now_button").style.backgroundColor = "rgb(80, 80, 80)";
+            }
+            try {
+                const response = await fetch(url, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ message: call_text, voice_id: voice_id, to_number: to_number })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    console.log("Result is :", data);
+                } else {
+                    console.error("API Error is :", data);
+                }
+            } catch (error) {
+                console.error("Error in calling the API:", error);
+            }
+        }
+    </script>
+</body>
+</html>
